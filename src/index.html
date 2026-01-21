@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src *">
+    <title>NetLink</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- Particle animation canvas -->
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- NetLink logo -->
+    <div class="top-left-label">N E T L I N K</div>
+
+    <!-- Timer display - top right corner -->
+    <div id="timerDisplay">
+        ⏱️ <span id="timerValue">--</span>
+    </div>
+
+    <!-- Settings button - top right -->
+    <button id="settingsBtn" class="icon-btn" title="Settings">⚙️</button>
+
+    <!-- Main content container -->
+    <div class="wrapper-container">
+        <div id="stateMessage">Welcome to NetLink</div>
+        <div id="stateSubMessage"></div>
+        <div class="spinner" id="spinner"></div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button id="wrapperButton">Action</button>
+            <button id="preventionBtn">Prevention</button>
+        </div>
+        <iframe id="sophosFrame"></iframe>
+    </div>
+
+    <!-- Settings Panel (styled like original popup) -->
+    <div id="settingsPanel" class="settings-panel hidden">
+        <!-- Header - matching original popup -->
+        <div class="popup-header">
+            <span class="logo-text">N E T L I N K</span>
+            <span id="feedbackBtn" class="feedback-link">*Feedback</span>
+        </div>
+
+        <!-- State Info Box - matching original popup -->
+        <div class="state-info">
+            <p><span class="state-label">State:</span> <span id="connectionStatus">Loading...</span></p>
+        </div>
+
+        <!-- Main Button - matching original popup -->
+        <button id="mainButton" class="main-btn">Login</button>
+
+        <!-- Credentials Section -->
+        <div class="section">
+            <div class="section-title">Credentials</div>
+            <input type="text" id="username" class="input-field" placeholder="Username">
+            <input type="password" id="password" class="input-field" placeholder="Password">
+            <button id="saveCredentialsBtn" class="secondary-btn">Save Credentials</button>
+            <p id="credentialsSavedTime" class="timestamp"></p>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Auto Logout Settings -->
+        <div class="section">
+            <div class="section-title">Auto Logout Settings</div>
+
+            <div class="settings-row">
+                <input type="checkbox" id="timerEnabled">
+                <label for="timerEnabled">Timer</label>
+                <input type="number" id="timerMinutes" value="60" min="1" max="480">
+                <span>min</span>
+            </div>
+
+            <div class="settings-row">
+                <input type="checkbox" id="autoLogout">
+                <label for="autoLogout">Auto-logout on close</label>
+            </div>
+
+            <button id="saveSettingsBtn" class="secondary-btn">Save Settings</button>
+            <p id="settingsSavedTime" class="timestamp"></p>
+        </div>
+
+        <!-- Close button -->
+        <button id="closeSettingsBtn" class="close-panel-btn">✕ Close</button>
+    </div>
+
+    <script src="renderer.js"></script>
+    <script src="particles.js"></script>
+</body>
+
+</html>
