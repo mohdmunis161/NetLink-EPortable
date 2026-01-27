@@ -705,12 +705,9 @@ init();
 window.electronAPI.onUpdateAvailable((data) => {
     console.log('[NetLink] Update available:', data.version);
 
-    // Show update button below version
+    // Show update link below version (href is hardcoded in HTML)
     const updateBtn = document.getElementById('updateBtn');
     if (updateBtn) {
         updateBtn.style.display = 'block';
-        updateBtn.onclick = () => {
-            window.electronAPI.openExternal(data.downloadUrl);
-        };
     }
 });
