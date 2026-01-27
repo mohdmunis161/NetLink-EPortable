@@ -126,6 +126,46 @@ function isNewerVersion(latest, current) {
     }
     return false;
 }
+
+// ============================================
+// Anonymous Analytics (Google Sheets)
+// ============================================
+const ANALYTICS_URL = 'https://script.google.com/macros/s/AKfycbzTt0F8RFhjv5WtBw9L0nzQdOfNkVDQ2KSWzQyQqQM4cFAHhnHD5yxHahVBjIJQpvli/exec';
+
+function sendAnalyticsPing() {
+    // Check if already pinged today
+    const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    const lastPingDate = store.get('lastPingDate');
+
+    if (lastPingDate === today) {
+        console.log('[NetLink] Analytics: Already pinged today, skipping');
+        return;
+    }
+
+    // Send ping
+    const { net } = require('electron');
+    const request = net.request({
+        method: 'POST',
+        url: ANALYTICS_URL
+    });
+
+    request.setHeader('Content-Type', 'application/json');
+
+    request.on('response', (response) => {
+        if (response.statusCode === 200 || response.statusCode === 302) {
+            store.set('lastPingDate', today);
+            console.log('[NetLink] Analytics: Ping sent successfully');
+        }
+    });
+
+    request.on('error', (err) => {
+        console.log('[NetLink] Analytics: Ping failed (silent)', err.message);
+    });
+
+    request.write(JSON.stringify({ version: CURRENT_VERSION }));
+    request.end();
+}
+
 // ============================================
 // Shutdown Helper (Native Windows Blocker)
 // ============================================
@@ -467,6 +507,9 @@ ipcMain.on('update-tray-status', (event, connected) => {
 
         // Check for updates when connected (user has internet)
         checkForUpdates();
+
+        // Send anonymous daily analytics ping
+        sendAnalyticsPing();
     } else {
         stopShutdownHelper();
     }
