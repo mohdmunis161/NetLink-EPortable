@@ -61,6 +61,72 @@ function showNotification(title, body) {
 }
 
 // ============================================
+// Update Checker (GitHub API)
+// ============================================
+const CURRENT_VERSION = require('./package.json').version;
+const GITHUB_RELEASES_API = 'https://api.github.com/repos/mohdmunis161/netlink_ver/releases/latest';
+const DOWNLOAD_PAGE_URL = 'https://mohdmunis161.github.io/netlink_ver/';
+
+async function checkForUpdates() {
+    console.log(`[NetLink] Checking for updates... Current version: ${CURRENT_VERSION}`);
+    try {
+        const { net } = require('electron');
+        const request = net.request({
+            method: 'GET',
+            url: GITHUB_RELEASES_API
+        });
+
+        // GitHub API requires User-Agent
+        request.setHeader('User-Agent', 'NetLink-App');
+
+        request.on('response', (response) => {
+            console.log(`[NetLink] GitHub API response status: ${response.statusCode}`);
+            let data = '';
+            response.on('data', (chunk) => { data += chunk; });
+            response.on('end', () => {
+                try {
+                    const release = JSON.parse(data);
+                    const latestVersion = release.tag_name.replace('v', '');
+                    console.log(`[NetLink] Latest version on GitHub: ${latestVersion}`);
+
+                    if (isNewerVersion(latestVersion, CURRENT_VERSION)) {
+                        console.log(`[NetLink] Update available: v${latestVersion}`);
+                        if (mainWindow) {
+                            mainWindow.webContents.send('update-available', {
+                                version: release.tag_name,
+                                downloadUrl: DOWNLOAD_PAGE_URL
+                            });
+                        }
+                    } else {
+                        console.log(`[NetLink] App is up to date (v${CURRENT_VERSION})`);
+                    }
+                } catch (e) {
+                    console.log('[NetLink] Failed to parse update response:', e.message);
+                }
+            });
+        });
+
+        request.on('error', (err) => {
+            console.log('[NetLink] Update check failed (network error):', err.message);
+        });
+
+        request.end();
+    } catch (e) {
+        console.log('[NetLink] Update check failed:', e.message);
+    }
+}
+
+function isNewerVersion(latest, current) {
+    const latestParts = latest.split('.').map(Number);
+    const currentParts = current.split('.').map(Number);
+
+    for (let i = 0; i < 3; i++) {
+        if ((latestParts[i] || 0) > (currentParts[i] || 0)) return true;
+        if ((latestParts[i] || 0) < (currentParts[i] || 0)) return false;
+    }
+    return false;
+}
+// ============================================
 // Shutdown Helper (Native Windows Blocker)
 // ============================================
 function startShutdownHelper(username) {
@@ -142,6 +208,16 @@ function createWindow() {
         if (!startHidden) {
             mainWindow.show();
         }
+    });
+
+    // Handle external link clicks (open in default browser)
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+        if (url.startsWith('http://') || url.startsWith('https://')) {
+            const { shell } = require('electron');
+            shell.openExternal(url);
+            return { action: 'deny' };
+        }
+        return { action: 'allow' };
     });
 
     // ============================================
@@ -388,6 +464,9 @@ ipcMain.on('update-tray-status', (event, connected) => {
         const credentials = store.get('credentials');
         const username = credentials?.username || '';
         startShutdownHelper(username);
+
+        // Check for updates when connected (user has internet)
+        checkForUpdates();
     } else {
         stopShutdownHelper();
     }
@@ -416,6 +495,11 @@ ipcMain.on('set-prevention', (event, enabled) => {
 
 ipcMain.handle('get-prevention', () => {
     return store.get('preventionEnabled');
+});
+
+// Get app version
+ipcMain.handle('get-app-version', () => {
+    return app.getVersion();
 });
 
 // ============================================
@@ -452,33 +536,10 @@ app.whenReady().then(() => {
     createWindow();
     createTray();
 
-    // Set up power monitor for sleep only
-    // For sleep, helper can't work (process suspended), so we try best-effort logout
-    powerMonitor.on('suspend', async () => {
-        console.log('[NetLink] System suspending...');
-        // Helper will be suspended too, so try Electron-side logout
-        const state = store.get('state');
-        if (state.netlinkState === 'connected') {
-            const credentials = store.get('credentials');
-            const username = credentials?.username || '';
-            // Quick logout attempt (may fail if network dies first)
-            try {
-                const { net } = require('electron');
-                const request = net.request({
-                    method: 'POST',
-                    url: 'http://172.16.68.6:8090/logout.xml'
-                });
-                request.setHeader('Content-Type', 'application/x-www-form-urlencoded');
-                const body = `mode=193&username=${encodeURIComponent(username)}&a=${Date.now()}&producttype=0`;
-                request.write(body);
-                request.end();
-            } catch (e) {
-                console.log('[NetLink] Suspend logout failed (expected)');
-            }
-        }
-    });
-
-    /* Shutdown is fully handled by shutdown-helper.exe */
+    // NOTE: We don't attempt logout on sleep/suspend because:
+    // 1. Network is usually suspended before we can send the request
+    // 2. Causes ERR_NETWORK_IO_SUSPENDED error dialogs
+    // Shutdown/restart is handled by shutdown-helper.exe
 
     // Apply saved auto-launch setting
     const settings = store.get('settings');

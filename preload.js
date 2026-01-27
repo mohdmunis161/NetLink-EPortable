@@ -70,8 +70,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // ============================================
     // App Info
     // ============================================
-    getVersion: () => {
-        return require('./package.json').version;
+    getVersion: async () => {
+        return await ipcRenderer.invoke('get-app-version');
     },
 
     // ============================================
@@ -84,6 +84,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
         get: async () => {
             return await ipcRenderer.invoke('get-prevention');
         }
+    },
+
+    // ============================================
+    // Update API
+    // ============================================
+    onUpdateAvailable: (callback) => {
+        ipcRenderer.on('update-available', (event, data) => {
+            callback(data);
+        });
     },
 
     platform: process.platform

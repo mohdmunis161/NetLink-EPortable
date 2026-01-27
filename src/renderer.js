@@ -650,10 +650,6 @@ stateManager.addListener((state, data, oldState, config) => {
     }
 });
 
-elements.feedbackBtn.addEventListener('click', () => {
-    window.electronAPI.openExternal('https://docs.google.com/forms/d/e/1FAIpQLSfoK0n9cMSnVN0Jj41Ozyzd71bQHuBAKvge_DAm0Y-tAXZBXg/viewform');
-});
-
 // Tray actions
 window.electronAPI.onTrayAction(async (action) => {
     console.log('[Tray] Action:', action);
@@ -692,8 +688,29 @@ async function init() {
         elements.preventionBtn.textContent = 'Prevention ON';
     }
 
+    // Display version
+    const versionDisplay = document.getElementById('versionDisplay');
+    if (versionDisplay) {
+        const version = await window.electronAPI.getVersion();
+        versionDisplay.textContent = `v${version}`;
+    }
+
     console.log('[NetLink] Ready');
 }
 
 // Start
 init();
+
+// Listen for update available
+window.electronAPI.onUpdateAvailable((data) => {
+    console.log('[NetLink] Update available:', data.version);
+
+    // Show update button below version
+    const updateBtn = document.getElementById('updateBtn');
+    if (updateBtn) {
+        updateBtn.style.display = 'block';
+        updateBtn.onclick = () => {
+            window.electronAPI.openExternal(data.downloadUrl);
+        };
+    }
+});
